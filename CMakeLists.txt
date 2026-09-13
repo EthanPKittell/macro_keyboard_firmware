@@ -49,6 +49,8 @@ target_link_libraries(macro_keyboard_firmware
     pico_stdlib
     tinyusb_device
     tinyusb_board
+    hardware_i2c
+    hardware_adc
 )
 
 # Add the standard include files to the build
