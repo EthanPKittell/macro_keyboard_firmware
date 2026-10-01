@@ -114,10 +114,13 @@ void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_
 
 
 #include <stdio.h>
+#include <stdarg.h>
 #include <string.h>
 
 #include "pico/stdlib.h"
 #include "hardware/i2c.h"
+#include "bsp/board_api.h"
+#include "tusb.h"
 
 // ============================================================
 // Pin definitions
@@ -388,34 +391,6 @@ static void encoder_init(void)
     gpio_pull_up(ENC_SW);
 }
 
-// ============================================================
-// Read rotary encoder
-// ============================================================
-
-static int encoder_read(void)
-{
-    static bool last_a = true;
-
-    bool a = gpio_get(ENC_A);
-    bool b = gpio_get(ENC_B);
-
-    int direction = 0;
-
-    // Detect falling edge of A
-    if (last_a && !a)
-    {
-        if (b)
-            direction = 1;
-        else
-            direction = -1;
-    }
-
-    last_a = a;
-
-    //printf
-
-    return direction;
-}
 
 // ============================================================
 // I2C initialization
@@ -433,38 +408,150 @@ static void i2c_setup(void)
 }
 
 // ============================================================
+// USB CDC (virtual COM port) output
+// ============================================================
+
+static void cdc_printf(const char *fmt, ...)
+{
+    char buffer[128];
+    va_list args;
+
+    va_start(args, fmt);
+    int length = vsnprintf(buffer, sizeof(buffer), fmt, args);
+    va_end(args);
+
+    if (length <= 0)
+        return;
+
+    if ((size_t) length >= sizeof(buffer))
+        length = sizeof(buffer) - 1;
+
+    if (tud_cdc_connected())
+    {
+        tud_cdc_write(buffer, (uint32_t) length);
+        tud_cdc_write_flush();
+    }
+}
+
+// ============================================================
+// Read rotary encoder
+// ============================================================
+
+static int encoder_read(bool *a_last, bool *b_last)
+{
+    static bool last_a = true;
+
+    bool a = gpio_get(ENC_A);
+    bool b = gpio_get(ENC_B);
+
+    int direction = 0;
+
+    //if (a != *a_last && b != *b_last){
+
+        cdc_printf("A: %d\n", a);
+        cdc_printf("B: %d\n", b);
+        cdc_printf("\n");
+
+    //}
+
+    
+
+    
+
+    // Detect falling edge of A
+    if (last_a && !a)
+    {
+        if (b)
+            direction = 1;
+        else
+            direction = -1;
+    }
+
+    last_a = a;
+
+
+    return direction;
+}
+
+// ============================================================
+// TinyUSB HID callbacks
+// ============================================================
+
+uint16_t tud_hid_get_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_t report_type,
+                                uint8_t *buffer, uint16_t reqlen)
+{
+    (void) instance;
+    (void) report_id;
+    (void) report_type;
+    (void) buffer;
+    (void) reqlen;
+    return 0;
+}
+
+void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id, hid_report_type_t report_type,
+                            uint8_t const *buffer, uint16_t bufsize)
+{
+    (void) instance;
+    (void) report_id;
+    (void) report_type;
+    (void) buffer;
+    (void) bufsize;
+}
+
+// ============================================================
 // Main
 // ============================================================
 
+// Workaround for arm-none-eabi-gcc internal compiler error (try_forward_edges,
+// cfgcleanup.cc) hit at -O3 when compiling this function.
+__attribute__((optimize("O1")))
 int main(void)
 {
+    board_init();
+    tusb_init();
     stdio_init_all();
 
-    sleep_ms(2000);
+    // Keep servicing the USB stack while we wait, so the host's initial
+    // GET_DESCRIPTOR request doesn't time out (tud_task() is what actually
+    // answers control transfers; a plain sleep_ms() here starves it and
+    // Windows reports "Device Descriptor Request Failed").
+    absolute_time_t startup_until = make_timeout_time_ms(2000);
+    while (!time_reached(startup_until))
+    {
+        tud_task();
+    }
 
-    printf("Starting OLED + encoder test...\n");
+    cdc_printf("Starting OLED + encoder test...\n");
 
     i2c_setup();
     encoder_init();
 
-    printf("Initializing OLED...\n");
+    cdc_printf("Initializing OLED...\n");
 
     oled_init();
 
-    printf("OLED initialized.\n");
+    cdc_printf("OLED initialized.\n");
 
     int value = 0;
 
     while (true)
     {
+        tud_task();
+
         // ----------------------------------------------------
         // Encoder rotation
         // ----------------------------------------------------
 
-        int direction = encoder_read();
+        bool a_last;
+        bool b_last;
+
+        int direction = encoder_read(&a_last, &b_last);
 
         if (direction != 0)
         {
+            //cdc_printf("encoder_read(): %d\n", direction);
+
+
             value += direction;
 
             if (value < 0)
@@ -473,7 +560,7 @@ int main(void)
             if (value > 999)
                 value = 999;
 
-            printf("Encoder value: %d\n", value);
+            cdc_printf("Encoder value: %d\n", value);
         }
 
         // ----------------------------------------------------
@@ -484,7 +571,7 @@ int main(void)
         {
             value = 0;
 
-            printf("Encoder button pressed\n");
+            cdc_printf("Encoder button pressed\n");
 
             sleep_ms(200); // Simple debounce
         }
