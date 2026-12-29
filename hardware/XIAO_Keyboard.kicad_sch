@@ -13719,7 +13719,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "RPI_COMPILED:none_mh_npth_fd2p75mm_sm3p15mm_ko6mm"
+		(property "Footprint" "MountingHole:MountingHole_2.7mm_M2.5"
 			(at 346.71 59.69 0)
 			(hide yes)
 			(show_name no)
@@ -17123,7 +17123,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "RPI_COMPILED:none_mh_npth_fd2p75mm_sm3p15mm_ko6mm"
+		(property "Footprint" "MountingHole:MountingHole_2.7mm_M2.5"
 			(at 346.71 69.85 0)
 			(hide yes)
 			(show_name no)
@@ -21983,7 +21983,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "RPI_COMPILED:none_mh_npth_fd2p75mm_sm3p15mm_ko6mm"
+		(property "Footprint" "MountingHole:MountingHole_2.7mm_M2.5"
 			(at 346.71 64.77 0)
 			(hide yes)
 			(show_name no)
@@ -22201,7 +22201,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "RPI_COMPILED:none_mh_npth_fd2p75mm_sm3p15mm_ko6mm"
+		(property "Footprint" "MountingHole:MountingHole_2.7mm_M2.5"
 			(at 346.71 54.61 0)
 			(hide yes)
 			(show_name no)
