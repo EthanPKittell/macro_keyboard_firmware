@@ -524,7 +524,7 @@
     "pinned_symbol_libs": []
   },
   "meta": {
-    "filename": "XIAO_Keyboard.kicad_pro",
+    "filename": "rp2040_Macro_Keyboard.kicad_pro",
     "version": 3
   },
   "net_settings": {
@@ -906,8 +906,8 @@
     "subpart_id_separator": 0,
     "top_level_sheets": [
       {
-        "filename": "XIAO_Keyboard.kicad_sch",
-        "name": "Root",
+        "filename": "rp2040_Macro_Keyboard.kicad_sch",
+        "name": "rp2040_Macro_Keyboard",
         "uuid": "0b31c6ff-4e17-445d-ad21-e047cacf3caa"
       }
     ],
